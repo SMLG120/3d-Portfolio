@@ -1,5 +1,5 @@
 /* eslint-disable react/prop-types */
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Tilt } from "react-tilt";
 import { motion } from "framer-motion";
 
@@ -12,26 +12,13 @@ import { useReducedMotion } from "./hero3d/useReducedMotion";
 import Icon from "./ui/Icon";
 import { ProjectLinks, TagList } from "./ui/ProjectParts";
 
-// One-column layouts make this section several screens tall, so the section's
-// own "25% visible" trigger never fires. There, each item reveals itself.
-const STACKED_LAYOUT = "(max-width: 899px)";
+// The section is several screens tall at every width (featured card plus a
+// grid of ten), so the SectionWrapper's "25% visible" trigger may never fire
+// and children waiting on it would stay invisible. Each item reveals itself.
 const SELF_REVEAL = {
   initial: "hidden",
   whileInView: "show",
   viewport: { once: true, amount: 0.15 },
-};
-
-const useSelfReveal = () => {
-  const [stacked, setStacked] = useState(() => window.matchMedia(STACKED_LAYOUT).matches);
-
-  useEffect(() => {
-    const media = window.matchMedia(STACKED_LAYOUT);
-    const onChange = (e) => setStacked(e.matches);
-    media.addEventListener("change", onChange);
-    return () => media.removeEventListener("change", onChange);
-  }, []);
-
-  return stacked ? SELF_REVEAL : undefined;
 };
 
 const projectsNewestFirst = sortNewestFirst(projects);
@@ -113,13 +100,13 @@ const FeaturedProject = ({ project }) => (
 const MOUNT_REVEAL = { initial: "hidden", animate: "show" };
 
 const ProjectCard = ({ index, project, filtered }) => {
-  const reveal = useSelfReveal();
-  const delay = filtered ? index * 0.06 : reveal ? 0 : index * 0.15;
+  // Stagger across a row only; an index-based delay grows to seconds by row 3.
+  const delay = filtered ? index * 0.06 : (index % 3) * 0.1;
 
   return (
     <motion.li
       variants={fadeIn("up", "spring", delay, 0.75)}
-      {...(filtered ? MOUNT_REVEAL : reveal)}
+      {...(filtered ? MOUNT_REVEAL : SELF_REVEAL)}
       className="list-none"
     >
       <MaybeTilt className="bg-tertiary p-5 rounded-2xl w-full h-full flex flex-col border border-white/5">
@@ -150,7 +137,6 @@ const ProjectCard = ({ index, project, filtered }) => {
 };
 
 const Works = () => {
-  const reveal = useSelfReveal();
   const [filter, setFilter] = useState("all");
   const [filtered, setFiltered] = useState(false);
 
@@ -166,7 +152,7 @@ const Works = () => {
 
   return (
     <>
-      <motion.div variants={textVariant()} {...reveal}>
+      <motion.div variants={textVariant()} {...SELF_REVEAL}>
         <p className={`${styles.sectionSubText}`}>My work</p>
         <h2 className={`${styles.sectionHeadText}`}>Projects</h2>
       </motion.div>
@@ -174,7 +160,7 @@ const Works = () => {
       <div className="w-full flex">
         <motion.p
           variants={fadeIn("", "", 0.1, 1)}
-          {...reveal}
+          {...SELF_REVEAL}
           className="mt-3 text-secondary text-[17px] max-w-3xl leading-[30px]"
         >
           Newest first. Each card states the problem, the technical solution, the stack, and —
